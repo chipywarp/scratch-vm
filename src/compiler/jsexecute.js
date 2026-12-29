@@ -269,15 +269,11 @@ runtimeFunctions.toBoolean = `const toBoolean = value => {
  * @returns {string} The value cast to a string
  */
 runtimeFunctions.toString = `const toString = value => {
-    if (globalState.Cast.isCustomType(value)) {
-        return '' + value;
-    }
-    if (typeof value === 'object') {
-        return JSON.stringify(value, (key, value) => {
-            if (globalState.Cast.isCustomType(value)) return '' + value;
-            if (globalState.Cast.isNormalObject(value)) return Object.fromEntries(value.entries().toArray());
-            return value;
-        });
+    if (value !== null && typeof value === 'object') {
+        if (globalState.Cast.isCustomType(value)) {
+            return '' + value;
+        }
+        return JSON.stringify(value, globalState.Cast.jsonReplacer);
     }
     return '' + value;
 }`;
@@ -296,11 +292,7 @@ runtimeFunctions.toArray = `const toArray = value => {
         return value;
     }
     try {
-        const result = JSON.parse(value, (key, value) => {
-            if (Array.isArray(value)) return new globalState.NormalArray(value);
-            if (typeof value === 'object' && value instanceof Object) return new globalState.NormalObject(Object.entries(value));
-            return value;
-        });
+        const result = JSON.parse(value, globalState.Cast.jsonReviver);
         return Array.isArray(result) ? result : new globalState.NormalArray();
     } catch {
         return new globalState.NormalArray();
@@ -321,12 +313,8 @@ runtimeFunctions.toObject = `const toObject = value => {
         return value;
     }
     try {
-        const result = JSON.parse(value, (key, value) => {
-            if (Array.isArray(value)) return new globalState.NormalArray(value);
-            if (typeof value === 'object' && value instanceof Object) return new globalState.NormalObject(Object.entries(value));
-            return value;
-        });
-        return globalState.Cast.isNormalObject(value) ? result : new globalState.NormalObject();
+        const result = JSON.parse(value, globalState.Cast.jsonReviver);
+        return globalState.Cast.isNormalObject(result) ? result : new globalState.NormalObject();
     } catch {
         return new globalState.NormalObject();
     }
@@ -342,16 +330,12 @@ runtimeFunctions.toJSON = `const toJSON = value => {
     if (globalState.Cast.isCustomType(value)) {
         return new globalState.NormalArray();
     }
-    if (typeof value === 'object' && value instanceof Object) {
+    if (value !== null && typeof value === 'object' && value instanceof Object) {
         return value;
     }
     try {
-        const result = JSON.parse(value, (key, value) => {
-            if (Array.isArray(value)) return new globalState.NormalArray(value);
-            if (typeof value === 'object' && value instanceof Object) return new globalState.NormalObject(Object.entries(value));
-            return value;
-        });
-        return typeof result === 'object' && result instanceof Object ? result : new globalState.NormalArray();
+        const result = JSON.parse(value, globalState.Cast.jsonReviver);
+        return result !== null && typeof result === 'object' && result instanceof Object ? result : new globalState.NormalArray();
     } catch {
         return new globalState.NormalArray();
     }
@@ -679,7 +663,9 @@ runtimeFunctions.arrayReplace = `const arrayReplace = (array, idx, value) => {
     if (index === -1) {
         return array;
     }
-    return array.slice(0, index).concat([value]).concat(array.slice(index + 1));
+    const result = array.slice();
+    result[index] = value;
+    return result;
 }`;
 
 /**
