@@ -1,6 +1,6 @@
-## DashBlocks/scratch-vm
-
-@TurboWarp/scratch-vm modified for use in [Dash](https://dashblocks.org/)
+## ⚡ ChickenMod VM
+> A faster Compiler for .DBP 🚀
+@Dash/scratch-vm modified for use in [ChickenMod](https://chipywarp.github.io/scratch-gui/)
 
 ## Setup
 
