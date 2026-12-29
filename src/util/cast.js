@@ -1,5 +1,11 @@
 const Color = require('./color');
 let NormalArray; let NormalObject;
+const ensureDashTypes = () => {
+    if (!NormalArray || !NormalObject) {
+        NormalArray = require('../data-types/dash-normal-array');
+        NormalObject = require('../data-types/dash-normal-object');
+    }
+};
 
 /**
  * @fileoverview
@@ -103,13 +109,7 @@ class Cast {
         }
         // Stringify JSON values
         if (Cast.isNormalArray(value) || Cast.isNormalObject(value)) {
-            return JSON.stringify(value, (key, serializedValue) => {
-                if (Cast.isCustomType(serializedValue)) return String(serializedValue);
-                if (Cast.isNormalObject(serializedValue)) {
-                    return Object.fromEntries(serializedValue.entries().toArray());
-                }
-                return serializedValue;
-            });
+            return JSON.stringify(value, Cast.jsonReplacer);
         }
         // Coerce other values
         return String(value);
@@ -131,13 +131,7 @@ class Cast {
         }
         try {
             // Try to parse
-            const result = JSON.parse(value, (key, parsedValue) => {
-                if (Array.isArray(parsedValue)) return new NormalArray(parsedValue);
-                if (typeof parsedValue === 'object' && parsedValue instanceof Object) {
-                    return new NormalObject(Object.entries(parsedValue));
-                }
-                return parsedValue;
-            });
+            const result = JSON.parse(value, Cast.jsonReviver);
             return Cast.isNormalArray(result) ? result : new NormalArray();
         } catch {
             return new NormalArray();
@@ -160,13 +154,7 @@ class Cast {
         }
         try {
             // Try to parse
-            const result = JSON.parse(value, (key, parsedValue) => {
-                if (Array.isArray(parsedValue)) return new NormalArray(parsedValue);
-                if (typeof parsedValue === 'object' && parsedValue instanceof Object) {
-                    return new NormalObject(Object.entries(parsedValue));
-                }
-                return parsedValue;
-            });
+            const result = JSON.parse(value, Cast.jsonReviver);
             return Cast.isNormalObject(result) ? result : new NormalObject();
         } catch {
             return new NormalObject();
@@ -190,13 +178,7 @@ class Cast {
         }
         try {
             // Try to parse
-            const result = JSON.parse(value, (key, parsedValue) => {
-                if (Array.isArray(parsedValue)) return new NormalArray(parsedValue);
-                if (typeof parsedValue === 'object' && parsedValue instanceof Object) {
-                    return new NormalObject(Object.entries(parsedValue));
-                }
-                return parsedValue;
-            });
+            const result = JSON.parse(value, Cast.jsonReviver);
             return Cast.isNormalArray(result) || Cast.isNormalObject(result) ?
                 result :
                 arrayIfFail ? new NormalArray() : new NormalObject();
@@ -308,11 +290,34 @@ class Cast {
      * @param {*} val Value to check.
      * @return {boolean} True if argument is a NormalArray.
      */
-    static isNormalArray (val) {
-        if (!NormalArray && !NormalObject) {
-            NormalArray = require('../data-types/dash-normal-array');
-            NormalObject = require('../data-types/dash-normal-object');
+    static jsonReplacer (key, serializedValue) {
+        if (typeof serializedValue !== 'object' || serializedValue === null) {
+            return serializedValue;
         }
+        if (Cast.isCustomType(serializedValue)) return String(serializedValue);
+        if (Cast.isNormalObject(serializedValue)) {
+            return Object.fromEntries(serializedValue);
+        }
+        return serializedValue;
+    }
+
+    static jsonReviver (key, parsedValue) {
+        if (typeof parsedValue !== 'object' || parsedValue === null) {
+            return parsedValue;
+        }
+        ensureDashTypes();
+        if (Array.isArray(parsedValue)) return new NormalArray(parsedValue);
+        if (parsedValue instanceof Object) {
+            return new NormalObject(Object.entries(parsedValue));
+        }
+        return parsedValue;
+    }
+
+    static isNormalArray (val) {
+        if (typeof val !== 'object' || val === null) {
+            return false;
+        }
+        ensureDashTypes();
         return val instanceof NormalArray && !Cast.isCustomType(val);
     }
 
@@ -322,10 +327,10 @@ class Cast {
      * @return {boolean} True if argument is a NormalObject.
      */
     static isNormalObject (val) {
-        if (!NormalArray && !NormalObject) {
-            NormalArray = require('../data-types/dash-normal-array');
-            NormalObject = require('../data-types/dash-normal-object');
+        if (typeof val !== 'object' || val === null) {
+            return false;
         }
+        ensureDashTypes();
         return val instanceof NormalObject && !Cast.isCustomType(val);
     }
 
@@ -335,7 +340,10 @@ class Cast {
      * @return {boolean} True if argument is a custom type.
      */
     static isCustomType (val) {
-        return val?.constructor?.prototype !== Object.prototype && typeof val?.customId === 'string';
+        if (typeof val !== 'object' || val === null) {
+            return false;
+        }
+        return val.constructor?.prototype !== Object.prototype && typeof val.customId === 'string';
     }
 
     static get LIST_INVALID () {
