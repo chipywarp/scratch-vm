@@ -362,7 +362,7 @@ class Sequencer {
                 if (typeof warp === 'boolean') {
                     doWarp = warp;
                 } else if (typeof warp === 'string') {
-                    doWarp = JSON.parse(warp);
+                    doWarp = warp === 'true' ? true : (warp === 'false' ? false : JSON.parse(warp));
                 }
             }
             if (doWarp) {
