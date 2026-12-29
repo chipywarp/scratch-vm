@@ -14,12 +14,12 @@ class NormalArray extends Array {
             // Convert custom types to empty NormalArray
             super();
         } else if (Array.isArray(value)) {
-            // Convert any array to NormalArray
-            if (value.length === 1) {
-                super();
-                this[0] = value[0];
-            } else {
-                super(...value);
+            // Convert any array to NormalArray without spreading onto the call stack
+            super();
+            const len = value.length;
+            this.length = len;
+            for (let i = 0; i < len; i++) {
+                this[i] = value[i];
             }
         } else {
             // Otherwise, create empty NormalArray

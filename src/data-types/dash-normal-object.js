@@ -5,17 +5,15 @@ const Cast = require('../util/cast');
  * NormalObject class that extends Map and used in projects instead of JS Object.
  */
 
-const prepareEntryArray = entryArray => entryArray.reduce(
-    (acc, entry) => {
-        if (acc.error) return acc;
-        if (!Array.isArray(entry) || entry.length < 2) return {result: [], error: true};
-        return {
-            result: [...acc.result, [Cast.toString(entry[0]), entry[1]]],
-            error: false
-        };
-    },
-    {result: [], error: false}
-).result;
+const prepareEntryArray = entryArray => {
+    const result = new Array(entryArray.length);
+    for (let i = 0; i < entryArray.length; i++) {
+        const entry = entryArray[i];
+        if (!Array.isArray(entry) || entry.length < 2) return [];
+        result[i] = [Cast.toString(entry[0]), entry[1]];
+    }
+    return result;
+};
 
 class NormalObject extends Map {
     /**
