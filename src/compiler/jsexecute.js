@@ -607,12 +607,13 @@ runtimeFunctions.listDelete = `const listDelete = (list, idx) => {
  * @returns {boolean} True if the list contains the item
  */
 runtimeFunctions.listContains = `const listContains = (list, item) => {
-    // TODO: evaluate whether indexOf is worthwhile here
-    if (list.value.indexOf(item) !== -1) {
+    const arr = list.value;
+    if (arr.indexOf(item) !== -1) {
         return true;
     }
-    for (let i = 0; i < list.value.length; i++) {
-        if (compareEqual(list.value[i], item)) {
+    const len = arr.length;
+    for (let i = 0; i < len; i++) {
+        if (compareEqual(arr[i], item)) {
             return true;
         }
     }
@@ -626,8 +627,11 @@ runtimeFunctions.listContains = `const listContains = (list, item) => {
  * @returns {number} The 1-indexed index of the item in the list, otherwise 0
  */
 runtimeFunctions.listIndexOf = `const listIndexOf = (list, item) => {
-    for (let i = 0; i < list.value.length; i++) {
-        if (compareEqual(list.value[i], item)) {
+    const arr = list.value;
+    const len = arr.length;
+    for (let i = 0; i < len; i++) {
+        const v = arr[i];
+        if (v === item || compareEqual(v, item)) {
             return i + 1;
         }
     }
@@ -640,15 +644,16 @@ runtimeFunctions.listIndexOf = `const listIndexOf = (list, item) => {
  * @returns {string} Stringified form of the list.
  */
 runtimeFunctions.listContents = `const listContents = list => {
-    for (let i = 0; i < list.value.length; i++) {
-        const listItem = list.value[i];
+    const arr = list.value;
+    const len = arr.length;
+    for (let i = 0; i < len; i++) {
         // this is an intentional break from what scratch 3 does to address our automatic string -> number conversions
         // it fixes more than it breaks
-        if ((listItem + '').length !== 1) {
-            return list.value.join(' ');
+        if ((arr[i] + '').length !== 1) {
+            return arr.join(' ');
         }
     }
-    return list.value.join('');
+    return arr.join('');
 }`;
 
 /**
@@ -741,7 +746,7 @@ runtimeFunctions.tan = `const tan = (angle) => {
     case -270: case 90: return Infinity;
     case -90: case 270: return -Infinity;
     }
-    return Math.round(Math.tan((Math.PI * angle) / 180) * 1e10) / 1e10;
+    return Math.round(Math.tan(angle * 0.017453292519943295) * 1e10) / 1e10;
 }`;
 
 /**
