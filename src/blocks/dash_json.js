@@ -77,8 +77,13 @@ class DashJSONBlocks {
     contains (args) {
         const json = Cast.toJSON(args.JSON, true);
         const item = args.VALUE;
-        return Array.isArray(json) ? json.includes(item) : json.values().toArray()
-            .includes(item);
+        if (Array.isArray(json)) {
+            return json.includes(item);
+        }
+        for (const value of json.values()) {
+            if (value === item) return true;
+        }
+        return false;
     }
 
     length (args) {
@@ -89,7 +94,7 @@ class DashJSONBlocks {
     getByPath (args) {
         const path = Cast.toList(args.PATH);
         let result = Cast.toJSON(args.VALUE, true);
-        for (const key of path) {
+        for (let key of path) {
             if (Cast.isNormalArray(result)) {
                 key = Cast.toListIndex(key, result.length, false);
                 if (key === Cast.LIST_INVALID) {
@@ -111,9 +116,10 @@ class DashJSONBlocks {
 
     setByPath (args) {
         const path = Cast.toList(args.PATH);
-        let json = Cast.toJSON(args.VALUE, true);
+        const json = Cast.toJSON(args.VALUE, true);
         let part = json;
-        let result = resultPart = clone(json);
+        const result = clone(json);
+        let resultPart = result;
         for (let i = 0; i < path.length; i++) {
             if (Cast.isNormalArray(part)) {
                 const key = Cast.toListIndex(path[i], part.length + 1, false);
@@ -148,11 +154,7 @@ class DashJSONBlocks {
 
     stringifySpacer (args) {
         const json = Cast.toJSON(args.VALUE, true);
-        return JSON.stringify(json, (key, value) => {
-            if (Cast.isCustomType(value)) return String(value);
-            if (Cast.isNormalObject(value)) return Object.fromEntries(value.entries().toArray());
-            return value;
-        }, args.SPACER);
+        return JSON.stringify(json, Cast.jsonReplacer, args.SPACER);
     }
 
     assign (args) {
