@@ -680,7 +680,13 @@ runtimeFunctions.arrayInsert = `const arrayInsert = (array, idx, value) => {
     if (index === -1) {
         return array;
     }
-    return new globalState.NormalArray(array.toSpliced(index, 0, value));
+    const len = array.length;
+    const result = new globalState.NormalArray();
+    result.length = len + 1;
+    for (let i = 0; i < index; i++) result[i] = array[i];
+    result[index] = value;
+    for (let i = index; i < len; i++) result[i + 1] = array[i];
+    return result;
 }`;
 
 /**
@@ -697,7 +703,12 @@ runtimeFunctions.arrayDelete = `const arrayDelete = (array, idx, value) => {
     if (index === -1) {
         return array;
     }
-    return new globalState.NormalArray(array.toSpliced(index, 1));
+    const len = array.length;
+    const result = new globalState.NormalArray();
+    result.length = len - 1;
+    for (let i = 0; i < index; i++) result[i] = array[i];
+    for (let i = index + 1; i < len; i++) result[i - 1] = array[i];
+    return result;
 }`;
 
 /**
@@ -770,9 +781,11 @@ const restoreGlobalState = () => {
     globalState.thread = threadStack.pop();
 };
 
+const runtimeFunctionNames = Object.keys(runtimeFunctions);
 const insertRuntime = source => {
     let result = baseRuntime;
-    for (const functionName of Object.keys(runtimeFunctions)) {
+    for (let i = 0; i < runtimeFunctionNames.length; i++) {
+        const functionName = runtimeFunctionNames[i];
         if (source.includes(functionName)) {
             result += `${runtimeFunctions[functionName]};`;
         }

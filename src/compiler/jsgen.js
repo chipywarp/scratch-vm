@@ -1675,7 +1675,7 @@ class JSGenerator {
             const thrownValue = this.thrownValueProps.next();
             script += `} catch (${thrownValue}) {\n`;
     
-            script += 'if (thread.stackClick) {\n'
+            script += 'if (thread.stackClick) {\n';
             script += `if (${thrownValue}?.[globalState.EXPECTED_THROWABLE]) {\n`;
             script += `runtime.visualReport(target, "${sanitize(this.script.topBlockId)}", ${thrownValue}.value, {isUncaught: true});\n`;
             script += '} else {\n';
